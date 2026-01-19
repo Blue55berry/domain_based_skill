@@ -1,0 +1,21 @@
+# Ignore node modules
+node_modules/
+
+# Environment variables
+.env
+.env.local
+
+# Production build
+/client/build
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor directories
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
