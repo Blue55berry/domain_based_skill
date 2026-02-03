@@ -9,7 +9,7 @@ const { v4: uuidv4 } = require('uuid');
  * @returns {Promise<string>} File path of generated certificate
  */
 exports.generateCertificate = async (certificateData) => {
-    const { studentName, domain, score, totalQuestions, dateCompleted } = certificateData;
+    const { studentName, domain, score, totalQuestions, dateCompleted, difficulty } = certificateData;
 
     try {
         // Generate unique certificate ID
@@ -32,108 +32,105 @@ exports.generateCertificate = async (certificateData) => {
         });
 
         // Pipe to file
+        // ... (existing code setups) ...
+
         const stream = fs.createWriteStream(filePath);
         doc.pipe(stream);
 
-        // Add border
-        doc.rect(20, 20, doc.page.width - 40, doc.page.height - 40)
-            .lineWidth(3)
-            .strokeColor('#4F46E5')
+        // -- Certificate Content --
+
+        // Background
+        doc.rect(0, 0, doc.page.width, doc.page.height).fill('#f8fafc');
+
+        // Border
+        doc.lineWidth(20)
+            .strokeColor('#1e293b')
+            .rect(20, 20, doc.page.width - 40, doc.page.height - 40)
             .stroke();
 
-        doc.rect(30, 30, doc.page.width - 60, doc.page.height - 60)
-            .lineWidth(1)
-            .strokeColor('#818CF8')
+        doc.lineWidth(5)
+            .strokeColor('#3b82f6')
+            .rect(35, 35, doc.page.width - 70, doc.page.height - 70)
             .stroke();
 
-        // Add title
-        doc.fontSize(48)
-            .fillColor('#1E293B')
+        // Header
+        doc.fontSize(40)
+            .fillColor('#1e293b')
             .font('Helvetica-Bold')
-            .text('Certificate of Achievement', 0, 100, { align: 'center' });
+            .text('CERTIFICATE OF ACHIEVEMENT', 0, 100, { align: 'center' });
 
-        // Add decorative line
-        doc.moveTo(200, 170)
-            .lineTo(doc.page.width - 200, 170)
-            .strokeColor('#4F46E5')
-            .lineWidth(2)
-            .stroke();
-
-        // Add "This is to certify that"
         doc.fontSize(16)
-            .fillColor('#64748B')
             .font('Helvetica')
-            .text('This is to certify that', 0, 200, { align: 'center' });
+            .fillColor('#64748b')
+            .text('This key certifies that', 0, 160, { align: 'center' });
 
-        // Add student name
-        doc.fontSize(32)
-            .fillColor('#0F172A')
+        // Name
+        doc.fontSize(36)
+            .fillColor('#3b82f6')
             .font('Helvetica-Bold')
-            .text(studentName, 0, 240, { align: 'center' });
+            .text(studentName, 0, 190, { align: 'center' });
 
-        // Add achievement text
         doc.fontSize(16)
-            .fillColor('#64748B')
+            .fillColor('#64748b')
             .font('Helvetica')
-            .text('has successfully completed the skill assessment for', 0, 290, { align: 'center' });
+            .text('has successfully completed the assessment for', 0, 260, { align: 'center' });
 
-        // Add domain name
+        // Domain
         doc.fontSize(28)
-            .fillColor('#4F46E5')
+            .fillColor('#1e293b')
             .font('Helvetica-Bold')
-            .text(domain, 0, 330, { align: 'center' });
+            .text(domain, 0, 300, { align: 'center' });
 
-        // Add score
+        // Add difficulty level
+        let difficultyText = '(Medium Level)';
+        if (difficulty) {
+            if (difficulty === 'mastery') {
+                difficultyText = '(Domain Mastery)';
+            } else {
+                difficultyText = `(${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} Level)`;
+            }
+        }
+
+        doc.fontSize(18)
+            .fillColor('#475569')
+            .font('Helvetica-Bold')
+            .text(difficultyText, 0, 350, { align: 'center' });
+
+        // Score
         const percentage = ((score / totalQuestions) * 100).toFixed(1);
         doc.fontSize(18)
-            .fillColor('#0F172A')
+            .fillColor('#0F172A') // Fixed color to match previous consistent style or updated one
             .font('Helvetica')
-            .text(`with a score of ${score}/${totalQuestions} (${percentage}%)`, 0, 380, { align: 'center' });
+            .text(`Score Achieved: ${percentage}%`, 0, 390, { align: 'center' });
 
-        // Add date
-        const formattedDate = new Date(dateCompleted).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-
-        doc.fontSize(14)
-            .fillColor('#64748B')
-            .text(`Date: ${formattedDate}`, 0, 430, { align: 'center' });
-
-        // Add certificate ID
-        doc.fontSize(10)
-            .fillColor('#94A3B8')
-            .font('Helvetica')
-            .text(`Certificate ID: ${certificateId}`, 0, 480, { align: 'center' });
-
-        // Add signature line
-        doc.moveTo(150, 520)
-            .lineTo(350, 520)
-            .strokeColor('#CBD5E1')
-            .lineWidth(1)
-            .stroke();
+        // Footer
+        doc.fontSize(12)
+            .fillColor('#94a3b8')
+            .text(`Date: ${new Date(dateCompleted).toLocaleDateString()}`, 60, 500);
 
         doc.fontSize(12)
-            .fillColor('#64748B')
-            .text('Authorized Signature', 150, 530, { width: 200, align: 'center' });
+            .fillColor('#94a3b8')
+            .text(`ID: ${certificateId}`, 0, 500, { align: 'right' }); // Right aligned generally
 
-        // Finalize PDF
+        doc.text(`ID: ${certificateId}`, doc.page.width - 250, 500); // Specific positioning
+
         doc.end();
 
-        // Wait for stream to finish
-        await new Promise((resolve, reject) => {
-            stream.on('finish', resolve);
-            stream.on('error', reject);
+        return new Promise((resolve, reject) => {
+            stream.on('finish', () => {
+                console.log('Certificate generated at:', filePath);
+                resolve({
+                    filePath: fileName,
+                    certificateId: certificateId
+                });
+            });
+            stream.on('error', (err) => {
+                console.error('Stream error:', err);
+                reject(err);
+            });
         });
-
-        return {
-            filePath: fileName,
-            certificateId: certificateId,
-            fullPath: filePath
-        };
     } catch (error) {
-        console.error('Certificate generation error:', error);
-        throw new Error('Failed to generate certificate: ' + error.message);
+        console.error('Generate Certificate Error:', error);
+        throw error;
     }
 };

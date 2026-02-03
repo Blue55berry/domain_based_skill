@@ -29,6 +29,11 @@ const domainSchema = new mongoose.Schema({
             required: true,
             min: 0,
             max: 3
+        },
+        difficulty: {
+            type: String,
+            enum: ['easy', 'medium'],
+            default: 'easy'
         }
     }],
     programmingQuestions: [{
@@ -68,6 +73,26 @@ const domainSchema = new mongoose.Schema({
     isActive: {
         type: Boolean,
         default: true
+    },
+    passThresholds: {
+        easy: {
+            type: Number,
+            default: 70, // 70%
+            min: 0,
+            max: 100
+        },
+        medium: {
+            type: Number,
+            default: 70,
+            min: 0,
+            max: 100
+        },
+        hard: {
+            type: Number,
+            default: 70,
+            min: 0,
+            max: 100
+        }
     },
     popularity: {
         type: Number,

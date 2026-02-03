@@ -45,13 +45,61 @@ exports.getDomainById = async (req, res) => {
         domain.popularity += 1;
         await domain.save();
 
-        // Don't send correct answers for MCQs
+        // Get difficulty level from query params (default to 'medium')
+        const difficulty = req.query.difficulty || 'medium';
+        console.log(`Fetching domain ${domain.name} with difficulty: ${difficulty}`);
+
+        // Filter questions based on difficulty level
         const domainData = domain.toObject();
-        domainData.mcqQuestions = domainData.mcqQuestions.map(q => ({
+        let filteredMCQs = [];
+        let filteredProgramming = [];
+
+        switch (difficulty) {
+            case 'easy':
+                // Easy: Simple MCQs + 2 easy programs
+                filteredMCQs = domainData.mcqQuestions
+                    .filter(q => q.difficulty === 'easy')
+                    .slice(0, 5); // Limit to 5 easy MCQs
+                filteredProgramming = domainData.programmingQuestions
+                    .filter(q => q.difficulty === 'easy')
+                    .slice(0, 2); // Exactly 2 easy programs
+                break;
+
+            case 'medium':
+                // Medium: 3 MCQs + 3 medium programs
+                filteredMCQs = domainData.mcqQuestions
+                    .filter(q => q.difficulty === 'medium')
+                    .slice(0, 3); // Exactly 3 MCQs
+                filteredProgramming = domainData.programmingQuestions
+                    .filter(q => q.difficulty === 'medium')
+                    .slice(0, 3); // Exactly 3 medium programs
+                break;
+
+            case 'hard':
+                // Hard: Only programming questions (no MCQs)
+                filteredMCQs = [];
+                filteredProgramming = domainData.programmingQuestions
+                    .filter(q => q.difficulty === 'hard')
+                    .slice(0, 5); // 5 hard programming questions
+                break;
+
+            default:
+                // Default to medium difficulty
+                filteredMCQs = domainData.mcqQuestions.slice(0, 3);
+                filteredProgramming = domainData.programmingQuestions.slice(0, 3);
+        }
+
+        console.log(`Filtered: ${filteredMCQs.length} MCQs, ${filteredProgramming.length} Prog Qs`);
+
+        // Don't send correct answers for MCQs
+        domainData.mcqQuestions = filteredMCQs.map(q => ({
             _id: q._id,
             question: q.question,
-            options: q.options
+            options: q.options,
+            difficulty: q.difficulty
         }));
+
+        domainData.programmingQuestions = filteredProgramming;
 
         res.status(200).json({
             success: true,
@@ -84,15 +132,26 @@ exports.submitTest = async (req, res) => {
         }
 
         let totalScore = 0;
+        let maxScore = 0;
         const mcqResults = [];
         const programmingResults = [];
+
+        // Define weights
+        const POINTS = {
+            MCQ: 2,
+            PROG_EASY: 10,
+            PROG_MEDIUM: 20,
+            PROG_HARD: 30
+        };
 
         // Evaluate MCQ answers
         for (const answer of mcqAnswers) {
             const question = domain.mcqQuestions.id(answer.questionId);
             if (question) {
                 const isCorrect = question.correctAnswer === answer.selectedAnswer;
-                if (isCorrect) totalScore += 1;
+                maxScore += POINTS.MCQ;
+
+                if (isCorrect) totalScore += POINTS.MCQ;
 
                 mcqResults.push({
                     questionId: answer.questionId,
@@ -107,6 +166,13 @@ exports.submitTest = async (req, res) => {
         for (const answer of programmingAnswers) {
             const question = domain.programmingQuestions.id(answer.questionId);
             if (question) {
+                // Determine max points for this question based on difficulty
+                let qPoints = POINTS.PROG_MEDIUM; // Default
+                if (question.difficulty === 'easy') qPoints = POINTS.PROG_EASY;
+                if (question.difficulty === 'hard') qPoints = POINTS.PROG_HARD;
+
+                maxScore += qPoints;
+
                 try {
                     // Run test cases
                     const testResults = await runTestCases(
@@ -116,7 +182,7 @@ exports.submitTest = async (req, res) => {
                     );
 
                     const allTestsPassed = testResults.allPassed;
-                    if (allTestsPassed) totalScore += 1;
+                    if (allTestsPassed) totalScore += qPoints;
 
                     programmingResults.push({
                         questionId: answer.questionId,
@@ -140,13 +206,22 @@ exports.submitTest = async (req, res) => {
         }
 
         const totalQuestions = domain.mcqQuestions.length + domain.programmingQuestions.length;
-        const passed = (totalScore / totalQuestions) >= 0.8; // 80% threshold
+
+        // Calculate pass/fail using domain-specific thresholds
+        const difficulty = req.body.difficulty || 'medium';
+        const thresholds = domain.passThresholds || { easy: 70, medium: 70, hard: 70 };
+        const requiredPercentage = thresholds[difficulty] || 70;
+
+        const percentage = maxScore > 0 ? (totalScore / maxScore) * 100 : 0;
+        const passed = percentage >= requiredPercentage;
 
         // Create test result object
         const testResult = {
             domain: domain.name,
             domainId: domain._id,
+            difficulty: difficulty, // Store difficulty level
             score: totalScore,
+            maxScore: maxScore,
             totalQuestions,
             mcqAnswers: mcqResults,
             programmingAnswers: programmingResults,
@@ -163,29 +238,60 @@ exports.submitTest = async (req, res) => {
             user.domains.push(domain.name);
         }
 
-        // Generate certificate if passed
+        // Check if all levels (Easy, Medium, Hard) are completed for this domain
+        // Only generate certificate if ALL levels are passed.
+        // Current test result is already pushed to user.testResults.
+        // We need to check if user has passed 'easy', 'medium', and 'hard' for this domain.
+
+        const domainResults = user.testResults.filter(r => r.domain === domain.name && r.passed);
+        const hasEasy = domainResults.some(r => r.difficulty === 'easy');
+        const hasMedium = domainResults.some(r => r.difficulty === 'medium' || !r.difficulty); // Handle old records without difficulty as medium
+        const hasHard = domainResults.some(r => r.difficulty === 'hard');
+
+        // Generate certificate ONLY if all levels are passed
         let certificateInfo = null;
-        if (passed) {
-            try {
-                const certificate = await generateCertificate({
-                    studentName: user.name,
-                    domain: domain.name,
-                    score: totalScore,
-                    totalQuestions,
-                    dateCompleted: new Date()
-                });
+        if (passed && hasEasy && hasMedium && hasHard) {
+            // Check if certificate already exists to avoid duplicates (optional but good)
+            const existingCert = user.certificates.find(c => c.domain === domain.name && c.type === 'generated');
 
-                certificateInfo = {
-                    type: 'generated',
-                    domain: domain.name,
-                    fileUrl: certificate.filePath,
-                    certificateId: certificate.certificateId,
-                    dateIssued: new Date()
-                };
+            if (!existingCert) {
+                try {
+                    // Calculate overall score from best attempts of each level
+                    const bestEasy = domainResults.filter(r => r.difficulty === 'easy').sort((a, b) => b.score - a.score)[0] || { score: 0, totalQuestions: 0 };
+                    const bestMedium = domainResults.filter(r => (r.difficulty === 'medium' || !r.difficulty)).sort((a, b) => b.score - a.score)[0] || { score: 0, totalQuestions: 0 };
+                    const bestHard = domainResults.filter(r => r.difficulty === 'hard').sort((a, b) => b.score - a.score)[0] || { score: 0, totalQuestions: 0 };
 
-                user.certificates.push(certificateInfo);
-            } catch (certError) {
-                console.error('Certificate generation error:', certError);
+                    const overallScore = bestEasy.score + bestMedium.score + bestHard.score;
+                    const overallTotalQuestions = bestEasy.totalQuestions + bestMedium.totalQuestions + bestHard.totalQuestions;
+
+                    console.log(`Generating Mastery Certificate for ${user.name} in ${domain.name}. Overall Score: ${overallScore}/${overallTotalQuestions}`);
+
+                    const certificate = await generateCertificate({
+                        studentName: user.name,
+                        domain: domain.name,
+                        score: overallScore,
+                        totalQuestions: overallTotalQuestions,
+                        difficulty: 'mastery', // Special difficulty tag for certificate
+                        dateCompleted: new Date()
+                    });
+
+                    console.log('Mastery Certificate generated successfully:', certificate);
+
+                    certificateInfo = {
+                        type: 'generated',
+                        domain: domain.name,
+                        fileUrl: certificate.filePath,
+                        certificateId: certificate.certificateId,
+                        difficulty: 'mastery',
+                        dateIssued: new Date()
+                    };
+
+                    user.certificates.push(certificateInfo);
+                } catch (certError) {
+                    console.error('Mastery Certificate generation error:', certError);
+                }
+            } else {
+                console.log(`Certificate already exists for ${user.name} in ${domain.name}`);
             }
         }
 
@@ -195,9 +301,13 @@ exports.submitTest = async (req, res) => {
             success: true,
             message: passed ? 'Congratulations! You passed the test!' : 'Test submitted. Keep practicing!',
             result: {
+                domain: domain.name,
+                domainId: domain._id,
+                difficulty: req.body.difficulty || 'medium',
                 score: totalScore,
+                maxScore: maxScore,
                 totalQuestions,
-                percentage: ((totalScore / totalQuestions) * 100).toFixed(2),
+                percentage: maxScore > 0 ? ((totalScore / maxScore) * 100).toFixed(2) : 0,
                 passed,
                 mcqResults,
                 programmingResults,

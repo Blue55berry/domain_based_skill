@@ -48,15 +48,17 @@ const uploadCertificate = multer({
 const documentStorage = multer.memoryStorage(); // Store in memory for immediate parsing
 
 const documentFilter = (req, file, cb) => {
-    const allowedTypes = /docx|doc/;
+    const allowedTypes = /docx|doc|pdf|txt/;
     const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
     const mimetype = file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-        file.mimetype === 'application/msword';
+        file.mimetype === 'application/msword' ||
+        file.mimetype === 'application/pdf' ||
+        file.mimetype === 'text/plain';
 
     if (mimetype && extname) {
         return cb(null, true);
     } else {
-        cb(new Error('Only Word documents (.docx, .doc) are allowed'));
+        cb(new Error('Only Word documents (.docx, .doc), PDF files (.pdf), and Text files (.txt) are allowed'));
     }
 };
 

@@ -41,6 +41,11 @@ const userSchema = new mongoose.Schema({
         dateIssued: {
             type: Date,
             default: Date.now
+        },
+        difficulty: {
+            type: String,
+            enum: ['easy', 'medium', 'hard', 'mastery'],
+            default: 'medium'
         }
     }],
     testResults: [{
@@ -51,6 +56,11 @@ const userSchema = new mongoose.Schema({
         domainId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: 'Domain'
+        },
+        difficulty: {
+            type: String,
+            enum: ['easy', 'medium', 'hard'],
+            default: 'medium'
         },
         score: {
             type: Number,

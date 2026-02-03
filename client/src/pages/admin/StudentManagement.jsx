@@ -178,14 +178,51 @@ const StudentManagement = () => {
         fetchStudents();
     };
 
+    const [selectedStartDomain, setSelectedStartDomain] = useState('');
+    const [selectedDifficulty, setSelectedDifficulty] = useState(''); // 'Easy', 'Medium', 'Hard'
+    const [selectedType, setSelectedType] = useState(''); // 'generated', 'uploaded'
+
+    // Get unique domains from certificates for filter
+    const uniqueDomains = [...new Set(certificates.map(c => c.domain).filter(Boolean))].sort();
+
     const getFilteredCertificates = () => {
-        if (!certificateSearch.trim()) return certificates;
-        const query = certificateSearch.toLowerCase();
-        return certificates.filter(cert =>
-            cert.studentName.toLowerCase().includes(query) ||
-            cert.studentEmail.toLowerCase().includes(query) ||
-            cert.domain.toLowerCase().includes(query)
-        );
+        let filtered = certificates;
+
+        // Search Filter
+        if (certificateSearch.trim()) {
+            const query = certificateSearch.toLowerCase();
+            filtered = filtered.filter(cert =>
+                cert.studentName.toLowerCase().includes(query) ||
+                cert.studentEmail.toLowerCase().includes(query) ||
+                cert.domain.toLowerCase().includes(query)
+            );
+        }
+
+        // Domain Filter
+        if (selectedStartDomain) {
+            filtered = filtered.filter(cert => cert.domain === selectedStartDomain);
+        }
+
+        // Difficulty Filter
+        if (selectedDifficulty) {
+            // Difficulty field might not exist on old generated certs, assume 'Medium' if missing? 
+            // Or just check strictly. The prompt implies we want to filter by types/difficulty.
+            // Note: certificate object from API needs to include 'difficulty'. 
+            // Let's check if AdminController sends it.
+            // If the certificate object doesn't have it, we might need to update AdminController too.
+            // Proceeding assuming it will be there or checks against 'difficulty' mapping.
+            filtered = filtered.filter(cert => {
+                const diff = cert.difficulty || 'medium'; // Default to medium if not set
+                return diff.toLowerCase() === selectedDifficulty.toLowerCase();
+            });
+        }
+
+        // Type Filter
+        if (selectedType) {
+            filtered = filtered.filter(cert => cert.type === selectedType);
+        }
+
+        return filtered;
     };
 
     const handleDownload = async (studentId, certId, view = false) => {
@@ -247,6 +284,15 @@ const StudentManagement = () => {
                                 }`}
                         >
                             Students
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('progress')}
+                            className={`px-6 py-2.5 rounded-lg text-sm font-medium transition-all ${activeTab === 'progress'
+                                ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25'
+                                : 'text-slate-400 hover:text-white hover:bg-white/5'
+                                }`}
+                        >
+                            Student Levels
                         </button>
                         <button
                             onClick={() => setActiveTab('certificates')}
@@ -320,11 +366,146 @@ const StudentManagement = () => {
                                 </div>
                             </div>
                         </>
+                    ) : activeTab === 'progress' ? (
+                        /* Student Levels Tab */
+                        <div className="glass-card overflow-hidden animate-slide-up">
+                            <div className="p-6 border-b border-slate-700/50">
+                                <h3 className="text-lg font-bold text-white mb-2">Student Progress Levels</h3>
+                                <p className="text-sm text-slate-400">Current standing of students across all domains based on passed tests.</p>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full">
+                                    <thead>
+                                        <tr className="border-b border-slate-700/50 bg-slate-800/20">
+                                            <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Student Name</th>
+                                            <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Domain</th>
+                                            <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Current Level</th>
+                                            <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Last Activity</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-700/50">
+                                        {(() => {
+                                            const progressData = [];
+                                            students.forEach(student => {
+                                                if (!student.testResults) return;
+
+                                                // Group passed tests by domain
+                                                const passedByDomain = {};
+                                                student.testResults.filter(t => t.passed).forEach(test => {
+                                                    if (!passedByDomain[test.domain]) passedByDomain[test.domain] = new Set();
+                                                    passedByDomain[test.domain].add(test.difficulty || 'medium');
+                                                });
+
+                                                // Determine level for each domain
+                                                Object.keys(passedByDomain).forEach(domain => {
+                                                    const levels = passedByDomain[domain];
+                                                    let currentLevel = 'Beginner';
+                                                    let colorClass = 'text-slate-400';
+                                                    let bgClass = 'bg-slate-500/10 border-slate-500/20';
+
+                                                    if (levels.has('hard')) {
+                                                        currentLevel = 'Mastery / Hard';
+                                                        colorClass = 'text-rose-400';
+                                                        bgClass = 'bg-rose-500/10 border-rose-500/20';
+                                                    } else if (levels.has('medium')) {
+                                                        currentLevel = 'Intermediate / Medium';
+                                                        colorClass = 'text-amber-400';
+                                                        bgClass = 'bg-amber-500/10 border-amber-500/20';
+                                                    } else if (levels.has('easy')) {
+                                                        currentLevel = 'Novice / Easy';
+                                                        colorClass = 'text-emerald-400';
+                                                        bgClass = 'bg-emerald-500/10 border-emerald-500/20';
+                                                    }
+
+                                                    // Use the latest date from all tests in this domain
+                                                    const lastActivity = student.testResults
+                                                        .filter(t => t.domain === domain)
+                                                        .sort((a, b) => new Date(b.dateCompleted) - new Date(a.dateCompleted))[0]?.dateCompleted;
+
+                                                    progressData.push({
+                                                        id: `${student._id}-${domain}`,
+                                                        name: student.name,
+                                                        domain: domain,
+                                                        level: currentLevel,
+                                                        colorClass,
+                                                        bgClass,
+                                                        lastActivity
+                                                    });
+                                                });
+                                            });
+
+                                            return progressData.length > 0 ? progressData.map((item) => (
+                                                <tr key={item.id} className="hover:bg-slate-800/30 transition-colors">
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm font-medium text-white">{item.name}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm text-white">{item.domain}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <span className={`px-2 py-1 text-xs rounded border ${item.bgClass} ${item.colorClass}`}>
+                                                            {item.level}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <div className="text-sm text-slate-400">
+                                                            {item.lastActivity ? new Date(item.lastActivity).toLocaleDateString() : 'N/A'}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            )) : (
+                                                <tr>
+                                                    <td colSpan="4" className="px-6 py-8 text-center text-slate-500">
+                                                        No student progress data available.
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })()}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     ) : (
                         /* Certificates Table */
                         <>
-                            {/* Certificate Search */}
                             <div className="glass-card p-6 mb-8 animate-slide-up">
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                                    {/* Domain Filter */}
+                                    <select
+                                        value={selectedStartDomain}
+                                        onChange={(e) => setSelectedStartDomain(e.target.value)}
+                                        className="bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all appearance-none"
+                                    >
+                                        <option value="">All Domains</option>
+                                        {uniqueDomains.map(d => (
+                                            <option key={d} value={d}>{d}</option>
+                                        ))}
+                                    </select>
+
+                                    {/* Difficulty Filter */}
+                                    <select
+                                        value={selectedDifficulty}
+                                        onChange={(e) => setSelectedDifficulty(e.target.value)}
+                                        className="bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all appearance-none"
+                                    >
+                                        <option value="">All Difficulties</option>
+                                        <option value="easy">Easy</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="hard">Hard</option>
+                                    </select>
+
+                                    {/* Type Filter */}
+                                    <select
+                                        value={selectedType}
+                                        onChange={(e) => setSelectedType(e.target.value)}
+                                        className="bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all appearance-none"
+                                    >
+                                        <option value="">All Types</option>
+                                        <option value="generated">Platform</option>
+                                        <option value="uploaded">Uploaded</option>
+                                    </select>
+                                </div>
+
                                 <div className="relative">
                                     <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
                                     <input

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Navbar from '../../components/Navbar';
 import api from '../../utils/api';
 import { toast } from 'react-toastify';
-import { FiPlus, FiEdit, FiTrash, FiUpload, FiDownload } from 'react-icons/fi';
+import { FiPlus, FiEdit, FiTrash, FiUpload, FiDownload, FiSearch } from 'react-icons/fi';
 import DomainModal from '../../components/admin/DomainModal';
 
 const DomainManagement = () => {
@@ -10,6 +10,11 @@ const DomainManagement = () => {
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const [editingDomain, setEditingDomain] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const filteredDomains = domains.filter(domain =>
+        domain.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
 
     useEffect(() => {
         fetchDomains();
@@ -149,9 +154,23 @@ Output: 78.5
                         </div>
                     </div>
 
+                    {/* Search Bar */}
+                    <div className="glass-card p-6 mb-8 animate-slide-up">
+                        <div className="relative">
+                            <FiSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search domains..."
+                                className="w-full bg-slate-800/50 pl-10 pr-4 py-3 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                            />
+                        </div>
+                    </div>
+
                     {/* Domains Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {domains.map((domain, index) => {
+                        {filteredDomains.map((domain, index) => {
                             const dsCount = domain.programmingQuestions?.filter(q => q.category === 'DS').length || 0;
                             const oopCount = domain.programmingQuestions?.filter(q => q.category === 'OOP').length || 0;
 
@@ -161,13 +180,12 @@ Output: 78.5
                                     className="glass-card p-6 card-hover group animate-slide-up"
                                     style={{ animationDelay: `${index * 100}ms` }}
                                 >
-                                    <div className="flex justify-between items-start mb-6">
-                                        <div className="text-5xl group-hover:scale-110 transition-transform">{domain.icon}</div>
+                                    <div className="flex justify-end items-start mb-6">
                                         <div className="flex space-x-2">
                                             <button
                                                 onClick={() => handleImportClick(domain._id)}
                                                 className="p-2 text-green-400 hover:bg-green-500/20 rounded-lg transition-colors"
-                                                title="Import Questions (Word/Text)"
+                                                title="Import Questions (Word/PDF/Text)"
                                             >
                                                 <FiUpload size={18} />
                                             </button>
@@ -221,7 +239,7 @@ Output: 78.5
                         </div>
                     )}
                 </div>
-            </div>
+            </div >
             <DomainModal
                 show={showModal}
                 onClose={() => {
@@ -235,7 +253,7 @@ Output: 78.5
                 type="file"
                 ref={fileInputRef}
                 style={{ display: 'none' }}
-                accept=".docx,.doc,.txt"
+                accept=".docx,.doc,.pdf,.txt"
                 onChange={handleFileUpload}
             />
         </>

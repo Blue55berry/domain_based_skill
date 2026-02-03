@@ -7,10 +7,13 @@ const DomainModal = ({ show, onClose, domain, onSave }) => {
     const [formData, setFormData] = useState({
         name: '',
         description: '',
-        icon: '💻', // Default icon
         difficulty: 'Beginner',
         timeLimit: 30, // Default 30 mins
-        passingScore: 60, // Default 60%
+        passThresholds: {
+            easy: 70,
+            medium: 70,
+            hard: 70
+        },
         mcqCount: 10,
         programmingCount: 2
     });
@@ -21,10 +24,13 @@ const DomainModal = ({ show, onClose, domain, onSave }) => {
             setFormData({
                 name: domain.name || '',
                 description: domain.description || '',
-                icon: domain.icon || '💻',
                 difficulty: domain.difficulty || 'Beginner',
                 timeLimit: domain.timeLimit || 30,
-                passingScore: domain.passingScore || 60,
+                passThresholds: domain.passThresholds || {
+                    easy: 70,
+                    medium: 70,
+                    hard: 70
+                },
                 mcqCount: domain.mcqQuestions?.length || 0,
                 programmingCount: domain.programmingQuestions?.length || 0
             });
@@ -33,10 +39,13 @@ const DomainModal = ({ show, onClose, domain, onSave }) => {
             setFormData({
                 name: '',
                 description: '',
-                icon: '💻',
                 difficulty: 'Beginner',
                 timeLimit: 30,
-                passingScore: 60,
+                passThresholds: {
+                    easy: 70,
+                    medium: 70,
+                    hard: 70
+                },
                 mcqCount: 0,
                 programmingCount: 0
             });
@@ -99,19 +108,6 @@ const DomainModal = ({ show, onClose, domain, onSave }) => {
                             />
                         </div>
 
-                        {/* Icon */}
-                        <div>
-                            <label className="block text-sm font-medium text-slate-300 mb-2">Icon (Emoji)</label>
-                            <input
-                                type="text"
-                                required
-                                value={formData.icon}
-                                onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                                className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                                placeholder="e.g. 💻"
-                            />
-                        </div>
-
                         {/* Description */}
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-slate-300 mb-2">Description</label>
@@ -153,18 +149,56 @@ const DomainModal = ({ show, onClose, domain, onSave }) => {
                             />
                         </div>
 
-                        {/* Passing Score */}
-                        <div>
-                            <label className="block text-sm font-medium text-slate-300 mb-2">Passing Score (%)</label>
-                            <input
-                                type="number"
-                                required
-                                min="10"
-                                max="100"
-                                value={formData.passingScore}
-                                onChange={(e) => setFormData({ ...formData, passingScore: parseInt(e.target.value) })}
-                                className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
-                            />
+                        {/* Passing Thresholds */}
+                        <div className="md:col-span-2 border-t border-white/10 pt-4 mt-2">
+                            <h3 className="text-sm font-bold text-white mb-4">Passing Thresholds (%)</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label className="block text-xs font-medium text-slate-400 mb-2">Easy Level</label>
+                                    <input
+                                        type="number"
+                                        required
+                                        min="0"
+                                        max="100"
+                                        value={formData.passThresholds.easy}
+                                        onChange={(e) => setFormData({
+                                            ...formData,
+                                            passThresholds: { ...formData.passThresholds, easy: parseInt(e.target.value) }
+                                        })}
+                                        className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-slate-400 mb-2">Medium Level</label>
+                                    <input
+                                        type="number"
+                                        required
+                                        min="0"
+                                        max="100"
+                                        value={formData.passThresholds.medium}
+                                        onChange={(e) => setFormData({
+                                            ...formData,
+                                            passThresholds: { ...formData.passThresholds, medium: parseInt(e.target.value) }
+                                        })}
+                                        className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:ring-2 focus:ring-yellow-500 focus:border-transparent outline-none transition-all"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-slate-400 mb-2">Hard Level</label>
+                                    <input
+                                        type="number"
+                                        required
+                                        min="0"
+                                        max="100"
+                                        value={formData.passThresholds.hard}
+                                        onChange={(e) => setFormData({
+                                            ...formData,
+                                            passThresholds: { ...formData.passThresholds, hard: parseInt(e.target.value) }
+                                        })}
+                                        className="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:ring-2 focus:ring-red-500 focus:border-transparent outline-none transition-all"
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </div>
 

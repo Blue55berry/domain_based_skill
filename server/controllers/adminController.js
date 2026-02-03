@@ -196,6 +196,7 @@ exports.getAllCertificates = async (req, res) => {
                         type: cert.type,
                         domain: cert.domain,
                         fileUrl: cert.fileUrl,
+                        difficulty: cert.difficulty || 'medium', // Include difficulty
                         dateIssued: cert.dateIssued
                     });
                 }
@@ -328,7 +329,7 @@ exports.importDomainQuestions = async (req, res) => {
         if (!req.file) {
             return res.status(400).json({
                 success: false,
-                message: 'Please upload a Word document (.docx) or Text file (.txt)'
+                message: 'Please upload a document (.docx, .doc, .pdf, or .txt)'
             });
         }
 
@@ -337,8 +338,21 @@ exports.importDomainQuestions = async (req, res) => {
         // Handle different file types
         if (req.file.mimetype === 'text/plain' || req.file.originalname.endsWith('.txt')) {
             text = req.file.buffer.toString('utf-8');
+        } else if (req.file.mimetype === 'application/pdf' || req.file.originalname.endsWith('.pdf')) {
+            // Handle PDF files
+            const pdfParse = require('pdf-parse');
+            try {
+                const data = await pdfParse(req.file.buffer);
+                text = data.text;
+            } catch (pdfError) {
+                console.error('PDF parsing error:', pdfError);
+                return res.status(400).json({
+                    success: false,
+                    message: 'Failed to parse PDF file. Please ensure the PDF contains extractable text.'
+                });
+            }
         } else {
-            // Default to DOCX (Mammoth)
+            // Default to DOCX/DOC (Mammoth)
             const mammoth = require('mammoth');
             const result = await mammoth.extractRawText({ buffer: req.file.buffer });
             text = result.value;

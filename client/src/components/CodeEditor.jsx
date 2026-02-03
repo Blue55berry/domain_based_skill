@@ -128,36 +128,36 @@ const CodeEditor = ({ onChange, value, language = 'javascript', questionData }) 
 
             {/* Output Panel / Detailed Results */}
             {(output || (lastResult && lastResult.results)) && (
-                <div className={`rounded-lg overflow-hidden border transition-colors duration-300 ${outputStatus === 'success'
-                        ? 'bg-green-950/20 border-green-500/30'
-                        : outputStatus === 'error'
-                            ? 'bg-rose-950/20 border-rose-500/30'
-                            : 'bg-slate-900 border-slate-700/50'
+                <div className={`rounded-lg overflow-hidden border-2 transition-all duration-300 shadow-lg ${outputStatus === 'success'
+                    ? 'bg-green-950/30 border-green-500/60 shadow-green-500/20'
+                    : outputStatus === 'error'
+                        ? 'bg-red-950/30 border-red-500/60 shadow-red-500/20'
+                        : 'bg-slate-900 border-slate-700/50'
                     }`}>
-                    <div className={`px-4 py-2 border-b flex justify-between items-center ${outputStatus === 'success'
-                            ? 'bg-green-900/20 border-green-500/30'
-                            : outputStatus === 'error'
-                                ? 'bg-rose-900/20 border-rose-500/30'
-                                : 'bg-slate-800/50 border-slate-700/50'
+                    <div className={`px-4 py-3 border-b-2 flex justify-between items-center ${outputStatus === 'success'
+                        ? 'bg-green-900/30 border-green-500/50'
+                        : outputStatus === 'error'
+                            ? 'bg-red-900/30 border-red-500/50'
+                            : 'bg-slate-800/50 border-slate-700/50'
                         }`}>
-                        <span className={`font-medium text-sm uppercase tracking-wider ${outputStatus === 'success'
-                                ? 'text-green-400'
-                                : outputStatus === 'error'
-                                    ? 'text-rose-400'
-                                    : 'text-slate-300'
+                        <span className={`font-bold text-sm uppercase tracking-wider ${outputStatus === 'success'
+                            ? 'text-green-400'
+                            : outputStatus === 'error'
+                                ? 'text-red-400'
+                                : 'text-slate-300'
                             }`}>
                             {isRunning ? 'Executing...' : 'Execution Result'}
                         </span>
                         {lastResult && lastResult.allPassed !== undefined && (
-                            <span className={`text-xs font-bold px-2 py-1 rounded ${lastResult.allPassed ? 'bg-green-500/20 text-green-400' : 'bg-rose-500/20 text-rose-400'}`}>
-                                {lastResult.allPassed ? 'ALL TEST CASES PASSED' : `${lastResult.passedCount}/${lastResult.totalCount} PASSED`}
+                            <span className={`text-xs font-bold px-3 py-1.5 rounded ${lastResult.allPassed ? 'bg-green-500/30 text-green-300 border border-green-500/50' : 'bg-red-500/30 text-red-300 border border-red-500/50'}`}>
+                                {lastResult.allPassed ? '✓ ALL TEST CASES PASSED' : `✗ ${lastResult.passedCount}/${lastResult.totalCount} PASSED`}
                             </span>
                         )}
                     </div>
 
                     {/* Single Output (Legacy or Error) */}
                     {typeof output === 'string' && output && (
-                        <div className={`p-4 font-mono text-sm whitespace-pre-wrap max-h-60 overflow-y-auto ${outputStatus === 'success' ? 'text-green-300' : outputStatus === 'error' ? 'text-rose-300' : 'text-slate-300'
+                        <div className={`p-4 font-mono text-sm whitespace-pre-wrap max-h-60 overflow-y-auto ${outputStatus === 'success' ? 'text-green-300' : outputStatus === 'error' ? 'text-red-300' : 'text-slate-300'
                             }`}>
                             {output}
                         </div>
@@ -167,11 +167,11 @@ const CodeEditor = ({ onChange, value, language = 'javascript', questionData }) 
                     {lastResult && lastResult.results && (
                         <div className="p-4 space-y-4 max-h-96 overflow-y-auto">
                             {lastResult.results.map((res, idx) => (
-                                <div key={idx} className={`rounded border p-3 ${res.passed ? 'border-green-500/20 bg-green-500/5' : 'border-rose-500/20 bg-rose-500/5'
+                                <div key={idx} className={`rounded-lg border-2 p-3 transition-all ${res.passed ? 'border-green-500/40 bg-green-500/10 shadow-sm shadow-green-500/10' : 'border-red-500/40 bg-red-500/10 shadow-sm shadow-red-500/10'
                                     }`}>
                                     <div className="flex items-center justify-between mb-2">
-                                        <span className={`text-xs font-bold uppercase tracking-wider ${res.passed ? 'text-green-400' : 'text-rose-400'}`}>
-                                            Test Case #{idx + 1}: {res.passed ? 'Passed' : 'Failed'}
+                                        <span className={`text-xs font-bold uppercase tracking-wider ${res.passed ? 'text-green-400' : 'text-red-400'}`}>
+                                            {res.passed ? '✓' : '✗'} Test Case #{idx + 1}: {res.passed ? 'Passed' : 'Failed'}
                                         </span>
                                     </div>
                                     <div className="grid grid-cols-1 gap-2 text-sm font-mono">
@@ -186,7 +186,7 @@ const CodeEditor = ({ onChange, value, language = 'javascript', questionData }) 
                                             </div>
                                             <div>
                                                 <div className="text-slate-500 text-xs uppercase mb-1">Actual Output</div>
-                                                <div className={`bg-slate-950 p-2 rounded border border-slate-800 ${res.passed ? 'text-green-400' : 'text-rose-400'}`}>
+                                                <div className={`bg-slate-950 p-2 rounded border-2 ${res.passed ? 'text-green-400 border-green-500/30' : 'text-red-400 border-red-500/30'}`}>
                                                     {res.actualOutput || (res.error ? <span className="italic opacity-70">Error: {res.error}</span> : '<no output>')}
                                                 </div>
                                             </div>

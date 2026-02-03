@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Navbar from '../../components/Navbar';
 import api from '../../utils/api';
-import { FiCheckCircle, FiXCircle, FiAward, FiDownload, FiClock, FiActivity } from 'react-icons/fi';
+import { FiCheckCircle, FiXCircle, FiAward, FiDownload, FiClock, FiActivity, FiArrowRight } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 
 const Results = () => {
@@ -71,7 +71,7 @@ const Results = () => {
                                 {result.passed ? 'You passed the assessment' : 'You can retake the test anytime'}
                             </p>
 
-                            <div className="relative z-10 flex items-center justify-center space-x-12 mb-8">
+                            <div className="relative z-10 flex flex-wrap items-center justify-center gap-4 mb-8">
                                 <div className="text-center">
                                     <div className={`text-5xl font-bold mb-2 ${result.passed ? 'text-green-400' : 'text-slate-200'}`}>{percentage}%</div>
                                     <div className="text-slate-400 text-sm uppercase tracking-wider font-medium">Your Score</div>
@@ -79,10 +79,24 @@ const Results = () => {
                                 <div className="w-px h-16 bg-slate-700"></div>
                                 <div className="text-center">
                                     <div className="text-5xl font-bold text-white mb-2">
-                                        {result.score}/{result.totalQuestions}
+                                        {result.score}/{result.maxScore || result.totalQuestions}
                                     </div>
-                                    <div className="text-slate-400 text-sm uppercase tracking-wider font-medium">Questions Correct</div>
+                                    <div className="text-slate-400 text-sm uppercase tracking-wider font-medium">Total Score</div>
                                 </div>
+                                {result.difficulty && (
+                                    <>
+                                        <div className="w-px h-16 bg-slate-700"></div>
+                                        <div className="text-center">
+                                            <div className={`text-3xl font-bold mb-2 px-4 py-2 rounded-lg ${result.difficulty === 'easy' ? 'bg-emerald-500/20 text-emerald-400' :
+                                                result.difficulty === 'medium' ? 'bg-amber-500/20 text-amber-400' :
+                                                    'bg-rose-500/20 text-rose-400'
+                                                }`}>
+                                                {result.difficulty.toUpperCase()}
+                                            </div>
+                                            <div className="text-slate-400 text-sm uppercase tracking-wider font-medium">Difficulty</div>
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             {result.passed && result.certificate && (
@@ -225,6 +239,8 @@ const Results = () => {
                             )}
                         </div>
 
+
+
                         {/* Action Buttons */}
                         <div className="flex justify-center space-x-4 mb-12">
                             <button
@@ -233,6 +249,21 @@ const Results = () => {
                             >
                                 Back to Dashboard
                             </button>
+
+                            {/* Move to Next Level Button */}
+                            {result.passed && result.difficulty !== 'hard' && (
+                                <button
+                                    onClick={() => {
+                                        const nextDifficulty = result.difficulty === 'easy' ? 'medium' : 'hard';
+                                        navigate(`/student/test/${result.domainId}?difficulty=${nextDifficulty}`);
+                                    }}
+                                    className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors flex items-center space-x-2 shadow-lg shadow-blue-500/25"
+                                >
+                                    <span>Move to Next Level ({result.difficulty === 'easy' ? 'Medium' : 'Hard'})</span>
+                                    <FiArrowRight />
+                                </button>
+                            )}
+
                             {!result.passed && (
                                 <button
                                     onClick={() => navigate(-2)}
@@ -243,7 +274,7 @@ const Results = () => {
                             )}
                         </div>
                     </div>
-                </div>
+                </div >
             </>
         );
     }
@@ -266,6 +297,7 @@ const Results = () => {
                                     <thead className="bg-slate-800/50">
                                         <tr>
                                             <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Domain</th>
+                                            <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Difficulty</th>
                                             <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Date</th>
                                             <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Score</th>
                                             <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">Performance</th>
@@ -279,6 +311,16 @@ const Results = () => {
                                                 <tr key={index} className="hover:bg-white/5 transition-colors">
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         <div className="text-sm font-bold text-white max-w-xs truncate">{item.domain}</div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        {item.difficulty && (
+                                                            <span className={`px-2 py-1 rounded text-xs font-semibold ${item.difficulty === 'easy' ? 'bg-emerald-500/20 text-emerald-400' :
+                                                                item.difficulty === 'medium' ? 'bg-amber-500/20 text-amber-400' :
+                                                                    'bg-rose-500/20 text-rose-400'
+                                                                }`}>
+                                                                {item.difficulty.toUpperCase()}
+                                                            </span>
+                                                        )}
                                                     </td>
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         <div className="flex items-center text-sm text-slate-400">

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../utils/api';
 import Navbar from '../../components/Navbar';
+import DifficultySelection from '../../components/DifficultySelection';
 import { FiBook, FiAward, FiTrendingUp, FiArrowRight } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 
@@ -9,7 +10,20 @@ const StudentDashboard = () => {
     const [domains, setDomains] = useState([]);
     const [results, setResults] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [selectedDomain, setSelectedDomain] = useState(null);
+    const [completedLevelsForSelection, setCompletedLevelsForSelection] = useState([]);
     const navigate = useNavigate();
+
+    const handleKeySelect = (domain) => {
+        const domainResults = results.filter(r => r.domain === domain.name && r.passed);
+        const completed = [];
+        if (domainResults.some(r => r.difficulty === 'easy')) completed.push('easy');
+        if (domainResults.some(r => (!r.difficulty || r.difficulty === 'medium'))) completed.push('medium');
+        if (domainResults.some(r => r.difficulty === 'hard')) completed.push('hard');
+
+        setCompletedLevelsForSelection(completed);
+        setSelectedDomain(domain);
+    };
 
     useEffect(() => {
         fetchDashboardData();
@@ -108,32 +122,42 @@ const StudentDashboard = () => {
                         </h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                             {domains.map((domain, idx) => {
-                                const completed = results.find(r => r.domain === domain.name && r.passed);
+                                const domainResults = results.filter(r => r.domain === domain.name && r.passed);
+                                const completedEasy = domainResults.some(r => r.difficulty === 'easy');
+                                const completedMedium = domainResults.some(r => (!r.difficulty || r.difficulty === 'medium'));
+                                const completedHard = domainResults.some(r => r.difficulty === 'hard');
 
                                 return (
                                     <div
                                         key={domain._id}
                                         className="glass-card p-6 card-hover cursor-pointer group flex flex-col h-full"
-                                        onClick={() => navigate(`/student/test/${domain._id}`)}
+                                        onClick={() => {
+                                            const domainResults = results.filter(r => r.domain === domain.name && r.passed);
+                                            const completed = [];
+                                            if (domainResults.some(r => r.difficulty === 'easy')) completed.push('easy');
+                                            if (domainResults.some(r => (!r.difficulty || r.difficulty === 'medium'))) completed.push('medium');
+                                            if (domainResults.some(r => r.difficulty === 'hard')) completed.push('hard');
+                                            setCompletedLevelsForSelection(completed);
+                                            setSelectedDomain(domain);
+                                        }}
                                         style={{ animationDelay: `${idx * 100}ms` }}
                                     >
-                                        <div className="text-5xl mb-6 group-hover:scale-110 transition-transform">{domain.icon}</div>
                                         <h3 className="text-xl font-bold text-white mb-2 group-hover:text-blue-400 transition-colors">{domain.name}</h3>
                                         <p className="text-slate-400 text-sm mb-6 flex-grow">{domain.description}</p>
 
-                                        {completed ? (
-                                            <div className="flex items-center justify-between mt-auto pt-4 border-t border-slate-700/50">
-                                                <span className="badge badge-success">Completed</span>
-                                                <span className="text-sm font-bold text-emerald-400">
-                                                    {((completed.score / completed.totalQuestions) * 100).toFixed(0)}%
-                                                </span>
-                                            </div>
-                                        ) : (
-                                            <div className="mt-auto pt-4 border-t border-slate-700/50 flex items-center justify-between text-blue-400 font-medium group-hover:translate-x-1 transition-transform">
-                                                <span>Start Test</span>
-                                                <FiArrowRight />
-                                            </div>
-                                        )}
+                                        {/* Status Indicators */}
+                                        <div className="flex gap-2 mb-4">
+                                            <div title="Easy" className={`w-3 h-3 rounded-full ${completedEasy ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-slate-700'}`}></div>
+                                            <div title="Medium" className={`w-3 h-3 rounded-full ${completedMedium ? 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)]' : 'bg-slate-700'}`}></div>
+                                            <div title="Hard" className={`w-3 h-3 rounded-full ${completedHard ? 'bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.5)]' : 'bg-slate-700'}`}></div>
+                                        </div>
+
+                                        <div className="mt-auto pt-4 border-t border-slate-700/50 flex items-center justify-between text-blue-400 font-medium group-hover:translate-x-1 transition-transform">
+                                            <span>
+                                                {completedEasy && completedMedium && completedHard ? 'Practice Again' : 'Continue Learning'}
+                                            </span>
+                                            <FiArrowRight />
+                                        </div>
                                     </div>
                                 );
                             })}
@@ -156,6 +180,9 @@ const StudentDashboard = () => {
                                                     Domain
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                                    Difficulty
+                                                </th>
+                                                <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
                                                     Score
                                                 </th>
                                                 <th className="px-6 py-4 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
@@ -171,9 +198,16 @@ const StudentDashboard = () => {
                                                 <tr key={index} className="hover:bg-white/5 transition-colors">
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         <div className="text-sm font-medium text-white flex items-center">
-                                                            <span className="mr-2">{domains.find(d => d.name === result.domain)?.icon || '📝'}</span>
                                                             {result.domain}
                                                         </div>
+                                                    </td>
+                                                    <td className="px-6 py-4 whitespace-nowrap">
+                                                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${result.difficulty === 'easy' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
+                                                            result.difficulty === 'hard' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' :
+                                                                'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                                                            }`}>
+                                                            {(result.difficulty || 'medium').toUpperCase()}
+                                                        </span>
                                                     </td>
                                                     <td className="px-6 py-4 whitespace-nowrap">
                                                         <div className="text-sm font-medium text-slate-300">
@@ -205,6 +239,15 @@ const StudentDashboard = () => {
                     )}
                 </div>
             </div>
+
+            {/* Difficulty Selection Modal */}
+            {selectedDomain && (
+                <DifficultySelection
+                    domain={selectedDomain}
+                    onClose={() => setSelectedDomain(null)}
+                    completedLevels={completedLevelsForSelection}
+                />
+            )}
         </>
     );
 };

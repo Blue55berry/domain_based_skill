@@ -63,6 +63,17 @@ export const AuthProvider = ({ children }) => {
     };
 
     const logout = () => {
+        // Clear all test answer data from localStorage
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('answer_')) {
+                keysToRemove.push(key);
+            }
+        }
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+
+        // Clear auth data
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         setUser(null);

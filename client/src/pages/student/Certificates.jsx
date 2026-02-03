@@ -146,8 +146,8 @@ const Certificates = () => {
                                     <div className="relative z-10">
                                         <div className="flex items-center justify-between mb-6">
                                             <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${cert.type === 'generated'
-                                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                                                    : 'bg-blue-500/10 border-blue-500/30 text-blue-400'
+                                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                                                : 'bg-blue-500/10 border-blue-500/30 text-blue-400'
                                                 }`}>
                                                 {cert.type === 'generated' ? 'Platform Verified' : 'External Upload'}
                                             </span>
@@ -156,7 +156,17 @@ const Certificates = () => {
                                             </span>
                                         </div>
 
-                                        <h3 className="text-xl font-bold text-white mb-2 group-hover:text-blue-400 transition-colors">{cert.domain}</h3>
+                                        <h3 className="text-xl font-bold text-white mb-1 group-hover:text-blue-400 transition-colors">{cert.domain}</h3>
+                                        {cert.difficulty && (
+                                            <div className="mb-2">
+                                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${cert.difficulty === 'easy' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' :
+                                                        cert.difficulty === 'hard' ? 'bg-rose-500/10 border-rose-500/30 text-rose-400' :
+                                                            'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                                                    }`}>
+                                                    {cert.difficulty.charAt(0).toUpperCase() + cert.difficulty.slice(1)} Level
+                                                </span>
+                                            </div>
+                                        )}
 
                                         {cert.certificateId && (
                                             <p className="text-xs text-slate-500 mb-6 font-mono">ID: {cert.certificateId.substring(0, 8)}...</p>

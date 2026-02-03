@@ -110,13 +110,13 @@ const Login = () => {
                     </form>
 
                     {/* Demo Credentials */}
-                    <div className="bg-blue-50 rounded-lg p-4 text-sm">
+                    {/* <div className="bg-blue-50 rounded-lg p-4 text-sm">
                         <p className="font-semibold text-blue-900 mb-2">Demo Credentials:</p>
                         <div className="space-y-1 text-blue-800">
                             <p><strong>Student:</strong> john@example.com / Test@123</p>
                             <p><strong>Admin:</strong> admin@skillassess.com / Admin@123</p>
                         </div>
-                    </div>
+                    </div> */}
 
                     {/* Register Link */}
                     <div className="text-center text-sm">
